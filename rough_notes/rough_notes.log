@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.8.29)  26 NOV 2026 16:48
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.8.29)  2 DEC 2026 11:31
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -426,19 +426,19 @@ t/10.95 ;  c \OT1/cmr/m/n/10.95 = \OML/cmm/m/it/10.95 y \OMS/cmsy/m/n/10.95 ^^@
 ^^ \OT1/cmr/m/n/10.95 = []\OML/cmm/m/it/10.95 :
  []
 
-[15] [16] [17] (./rough_notes.aux)
+[15] [16] [17] [18] [19] [20] [21] [22] (./rough_notes.aux)
  ***********
 LaTeX2e <2026-06-01>
 L3 programming layer <2026-08-10>
  ***********
 Package rerunfilecheck Info: File `rough_notes.out' has not changed.
-(rerunfilecheck)             Checksum: 0B217050C84BBB601EB5E2EF19CF35C7;4448.
+(rerunfilecheck)             Checksum: C57AD3F12279B8286142AFB08A494D0E;6587.
  ) 
 Here is how much of TeX's memory you used:
- 11101 strings out of 468580
- 167652 string characters out of 5444298
- 603921 words of memory out of 5000000
- 39964 multiletter control sequences out of 15000+600000
+ 11167 strings out of 468580
+ 168550 string characters out of 5444298
+ 605078 words of memory out of 5000000
+ 39980 multiletter control sequences out of 15000+600000
  640646 words of font info for 70 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
  74i,11n,79p,1306b,466s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -463,10 +463,10 @@ texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></home/mahdiebk/texlive/2025
 2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy6.pfb></home/mahdiebk/texliv
 e/2025/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></home/mahdiebk/texl
 ive/2025/texmf-dist/fonts/type1/public/amsfonts/symbols/msbm10.pfb>
-Output written on rough_notes.pdf (17 pages, 260971 bytes).
+Output written on rough_notes.pdf (22 pages, 287470 bytes).
 PDF statistics:
- 645 PDF objects out of 1000 (max. 8388607)
- 338 compressed objects within 4 object streams
- 126 named destinations out of 1000 (max. 500000)
- 201 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 767 PDF objects out of 1000 (max. 8388607)
+ 443 compressed objects within 5 object streams
+ 176 named destinations out of 1000 (max. 500000)
+ 281 words of extra memory for PDF output out of 10000 (max. 10000000)
 

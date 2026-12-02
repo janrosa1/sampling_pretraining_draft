@@ -319,16 +319,16 @@ c_t + k_t + \frac{b_{t+1}}{p_t} = w_t l_t + (1 + r_t - \delta) k_{t-1} + R_{t-1}
 \end{equation*}
 With $\lambda_t$ the multiplier on the budget constraint and $\Pi_t = p_t/p_{t-1}$, the first-order conditions are
 \begin{align}
-\frac{1}{c_t} &= \lambda_t, \\
+\frac{1}{c_t} &= \lambda_t, \label{eq:calvo-hh-first} \\
 \phi\, l_t^{\eta} &= \lambda_t w_t, \\
 \lambda_t &= \beta\, \mathbb{E}_t \left[ \lambda_{t+1} \frac{R_t}{\Pi_{t+1}} \right], \\
-\lambda_t &= \beta\, \mathbb{E}_t \left[ \lambda_{t+1} (1 + r_{t+1} - \delta) \right].
+\lambda_t &= \beta\, \mathbb{E}_t \left[ \lambda_{t+1} (1 + r_{t+1} - \delta) \right]. \label{eq:calvo-hh-last}
 \end{align}
 
 \paragraph{Final good producer.} The final good is $y_t = \left( \int_0^1 y_{it}^{\frac{\epsilon-1}{\epsilon}} di \right)^{\frac{\epsilon}{\epsilon-1}}$. The demand for variety $i$ and the price index are
 \begin{equation}
 y_{it} = \left( \frac{p_{it}}{p_t} \right)^{-\epsilon} y_t, \qquad
-p_t = \left( \int_0^1 p_{it}^{1-\epsilon} di \right)^{\frac{1}{1-\epsilon}} .
+p_t = \left( \int_0^1 p_{it}^{1-\epsilon} di \right)^{\frac{1}{1-\epsilon}} . \label{eq:calvo-final-good}
 \end{equation}
 
 \paragraph{Intermediate good producers.} Firm $i$ produces $y_{it} = e^{z_t} k_{it-1}^{\alpha} l_{it}^{1-\alpha}$. Cost minimization gives the factor ratio and the real marginal cost, common across firms,
@@ -356,7 +356,7 @@ g_{2t} = \frac{\epsilon}{\epsilon-1}\, g_{1t} .
 
 \paragraph{Government.} The central bank follows the Taylor rule
 \begin{equation}
-R_t = R \left( \frac{\Pi_t}{\Pi} \right)^{\gamma_\Pi} \left( \frac{y_t}{y_{t-1}} \right)^{\gamma_{\Delta y}} e^{\xi_t},
+R_t = R \left( \frac{\Pi_t}{\Pi} \right)^{\gamma_\Pi} \left( \frac{y_t}{y_{t-1}} \right)^{\gamma_{\Delta y}} e^{\xi_t}, \label{eq:calvo-taylor}
 \end{equation}
 where $R$ and $\Pi$ are the steady-state values. This is the output-growth rule the code uses, with $\gamma_\Pi = 2$ and $\gamma_{\Delta y} = 0.5$.
 
@@ -600,6 +600,210 @@ c = y - \delta k, \qquad
 \phi = \frac{w}{c} .
 \end{equation*}
 At the target $\Pi$ dispersion is above one when $\Pi \ne 1$, so steady-state output is below its frictionless level.
+
+\section{NK (Calvo + regimes)}
+
+This is the Calvo model of the previous section with the two supply shocks of Nu\~no, Renner and Scheidegger, ``Monetary Policy with Supply Regimes.'' It is not their full model. We take only their two shocks and add them to our Calvo model. Capital, the Taylor rule and everything else are unchanged.
+
+\paragraph{Notation.} In these notes $\xi_t$ is the monetary policy shock and $\eta$ is the inverse of the Frisch elasticity. We therefore write $u_t$ for the cost-push shock and $\zeta_t$ for the supply regime. The code and \texttt{docs/calvoms.md} call them \texttt{xi} and \texttt{eta}, and they call the monetary shock \texttt{eps\_m}.
+
+\subsection{The equations}
+
+\paragraph{Household.} The household problem and its four first-order conditions are those of the Calvo model, equations \eqref{eq:calvo-hh-first} to \eqref{eq:calvo-hh-last}.
+
+\paragraph{Final good producer.} The final good producer is the one of the Calvo model. The demand for variety $i$ and the price index are given in equation \eqref{eq:calvo-final-good}.
+
+\paragraph{Government.} The central bank follows the Taylor rule of the Calvo model, equation \eqref{eq:calvo-taylor}.
+
+\paragraph{The cost wedge.} The intermediate firm pays a proportional wedge $\tau_t$ on its factor payments. The wedge is the sum of a cost-push shock and a supply regime,
+\begin{equation}
+1 + \tau_t = 1 + u_t + \zeta_t .
+\end{equation}
+The revenue from the wedge is rebated to the household as a lump sum.
+
+\paragraph{Intermediate good producers.} Firm $i$ produces $y_{it} = e^{z_t} k_{it-1}^{\alpha} l_{it}^{1-\alpha}$. The factor ratio and the real marginal cost $mc_t$ are those of the Calvo model,
+\begin{align}
+\frac{k_{it-1}}{l_{it}} &= \frac{\alpha}{1-\alpha} \frac{w_t}{r_t}, \\
+mc_t &= \left( \frac{1}{1-\alpha} \right)^{1-\alpha} \left( \frac{1}{\alpha} \right)^{\alpha} \frac{w_t^{1-\alpha} r_t^{\alpha}}{e^{z_t}} ,
+\end{align}
+and the cost of one unit of output to the firm is $(1+\tau_t)\, mc_t$. The reset price and the price dispersion are also unchanged,
+\begin{align}
+\Pi_t^{*} &= \left( \frac{1 - \theta\, \Pi_t^{\epsilon-1}}{1-\theta} \right)^{\frac{1}{1-\epsilon}} , \\
+v_t &= \theta\, \Pi_t^{\epsilon}\, v_{t-1} + (1-\theta)\, (\Pi_t^{*})^{-\epsilon} .
+\end{align}
+The only equation that changes is the first of the two forward-looking sums,
+\begin{align}
+g_{1t} &= \lambda_t\, (1+\tau_t)\, mc_t\, y_t + \beta\theta\, \mathbb{E}_t \left[ \Pi_{t+1}^{\epsilon}\, g_{1t+1} \right], \\
+g_{2t} &= \lambda_t\, \Pi_t^{*}\, y_t + \beta\theta\, \Pi_t^{*}\, \mathbb{E}_t \left[ \Pi_{t+1}^{\epsilon-1}\, \frac{g_{2t+1}}{\Pi_{t+1}^{*}} \right],
+\end{align}
+together with the optimality condition
+\begin{equation}
+g_{2t} = \frac{\epsilon}{\epsilon-1}\, g_{1t} .
+\end{equation}
+
+\paragraph{Market clearing.}
+\begin{align}
+y_t &= \frac{e^{z_t} k_{t-1}^{\alpha} l_t^{1-\alpha}}{v_t}, \\
+c_t + k_t &= y_t + (1-\delta) k_{t-1} .
+\end{align}
+
+\paragraph{Shocks.} The two continuous shocks of the Calvo model are unchanged. The cost-push shock is a third continuous shock,
+\begin{align}
+z_t &= \rho z_{t-1} + \sigma_z \varepsilon_{z,t}, \\
+\xi_t &= \rho_m \xi_{t-1} + \sigma_m \varepsilon_{m,t}, \\
+u_t &= \rho_u u_{t-1} + \sigma_u \varepsilon_{u,t},
+\end{align}
+with $\varepsilon_{z,t}, \varepsilon_{m,t}, \varepsilon_{u,t} \sim \mathcal{N}(0,1)$. The supply regime is a two-state Markov chain. It takes the value $-\bar\zeta_1$ in the normal regime and $+\bar\zeta_2$ in the bad regime, with transition matrix
+\begin{equation}
+P = \begin{pmatrix} 1 - p_{12} & p_{12} \\ p_{21} & 1 - p_{21} \end{pmatrix},
+\end{equation}
+where $p_{12}$ is the probability of moving from the normal regime to the bad regime and $p_{21}$ is the probability of moving back. The regime is independent of the three continuous innovations.
+
+\paragraph{Calibration of the new shocks.} The values are those of Table 1 of Nu\~no, Renner and Scheidegger: $\bar\zeta_1 = \bar\zeta_2 = 0.025$, $p_{12} = p_{21} = 1/52$, $\rho_u = 0.9$ and $\sigma_u = 0.0014$. Costs are $2.5\%$ lower in the normal regime and $2.5\%$ higher in the bad regime, and a regime lasts 52 quarters on average. All other parameters are those of the Calvo model.
+
+\paragraph{State and policy.} The state is $s_t = (z_t, k_{t-1}, \xi_t, v_{t-1}, y_{t-1}, u_t, \zeta_t)$. The first five entries are the Calvo state. The cost-push shock $u_t$ and the regime $\zeta_t$ are two new exogenous states. The policy is $(k_t, l_t, \Pi_t, g_{1t})$, as in the Calvo model.
+
+\subsection{Derivations}
+
+\subsubsection{What carries over from the Calvo model}
+
+The household problem and the final good producer are identical to the Rotemberg model. The price index, the reset price, the price dispersion and the aggregate production function are identical to the Calvo model. The derivations in those sections carry over without change. The wedge enters in three places, which we derive next: the firm's cost, the reset-price condition, and the budget constraints behind market clearing. The Markov regime also changes how the expectations are computed.
+
+\subsubsection{The intermediate firm: cost minimization with the wedge}
+
+The firm pays $(1+\tau_t)$ per unit of its factor payments. To produce the quantity $y_{it}$ at the lowest cost, firm $i$ solves
+\begin{equation*}
+\min_{l_{it},\, k_{it-1}} \ (1+\tau_t) \left( w_t l_{it} + r_t k_{it-1} \right)
+\quad \text{subject to} \quad
+e^{z_t} k_{it-1}^{\alpha} l_{it}^{1-\alpha} = y_{it} .
+\end{equation*}
+The factor $(1+\tau_t)$ multiplies the whole objective and the firm takes it as given, so it does not change the minimizer. The factor ratio is the one of the Calvo model,
+\begin{equation*}
+\frac{k_{it-1}}{l_{it}} = \frac{\alpha}{1-\alpha} \frac{w_t}{r_t} ,
+\end{equation*}
+and the minimized factor payments are $w_t l_{it} + r_t k_{it-1} = mc_t\, y_{it}$, with $mc_t$ as before. The cost to the firm is therefore
+\begin{equation*}
+(1+\tau_t)\, mc_t\, y_{it} .
+\end{equation*}
+We keep the name $mc_t$ for the marginal cost at the market factor prices and call $(1+\tau_t)\, mc_t$ the effective marginal cost. The wedge does not distort the mix of capital and labor. It only raises or lowers the cost of every unit of output by the same proportion.
+
+\subsubsection{The intermediate firm: Calvo pricing with the wedge}
+
+\paragraph{Period profits.} A firm that charges the price $p$ at date $t$ sells $y_{it} = (p/p_t)^{-\epsilon} y_t$ and earns real profits $(p/p_t)\, y_{it} - (1+\tau_t)\, mc_t\, y_{it}$. In utility units the period profits are
+\begin{equation*}
+\pi(p, S_t) = \lambda_t \left[ \left( \frac{p}{p_t} \right)^{1-\epsilon} y_t - (1+\tau_t)\, mc_t \left( \frac{p}{p_t} \right)^{-\epsilon} y_t \right] .
+\end{equation*}
+This is the period profit of the Calvo model with $mc_t$ replaced by $(1+\tau_t)\, mc_t$. The wedge is a function of the aggregate state $S_t$, which now also contains $u_t$ and $\zeta_t$.
+
+\paragraph{The reset price.} The Bellman equation, the envelope condition and its iteration in the Calvo section use only two properties of the period profits: they are smooth in $p$ and the firm takes the aggregate state as given. Both still hold. Every step therefore goes through with $(1+\tau_{t+j})\, mc_{t+j}$ in place of $mc_{t+j}$. The firm that resets at date $t$ solves
+\begin{equation*}
+\max_{p_t^{*}} \ \mathbb{E}_t \sum_{j=0}^{\infty} (\beta\theta)^{j} \lambda_{t+j} \left[ \left( \frac{p_t^{*}}{p_{t+j}} \right)^{1-\epsilon} y_{t+j} - (1+\tau_{t+j})\, mc_{t+j} \left( \frac{p_t^{*}}{p_{t+j}} \right)^{-\epsilon} y_{t+j} \right] ,
+\end{equation*}
+and the first-order condition is $\Pi_t^{*} = \tfrac{\epsilon}{\epsilon-1} A_t / B_t$ with
+\begin{equation*}
+A_t = \mathbb{E}_t \sum_{j=0}^{\infty} (\beta\theta)^{j} \lambda_{t+j}\, (1+\tau_{t+j})\, mc_{t+j} \left( \frac{p_{t+j}}{p_t} \right)^{\epsilon} y_{t+j},
+\qquad
+B_t = \mathbb{E}_t \sum_{j=0}^{\infty} (\beta\theta)^{j} \lambda_{t+j} \left( \frac{p_{t+j}}{p_t} \right)^{\epsilon-1} y_{t+j} .
+\end{equation*}
+The wedge appears only in the cost sum $A_t$. The revenue sum $B_t$ is unchanged.
+
+\paragraph{Recursive form.} Split off the $j = 0$ term of $A_t$ as in the Calvo section,
+\begin{equation*}
+A_t = \lambda_t\, (1+\tau_t)\, mc_t\, y_t + \beta\theta\, \mathbb{E}_t \left[ \Pi_{t+1}^{\epsilon}\, A_{t+1} \right] .
+\end{equation*}
+With $g_{1t} = A_t$ and $g_{2t} = \Pi_t^{*} B_t$ this is the $g_{1t}$ recursion stated above. The $g_{2t}$ recursion and the optimality condition $g_{2t} = \tfrac{\epsilon}{\epsilon-1}\, g_{1t}$ do not involve the wedge.
+
+\paragraph{How the wedge moves inflation.} The reset price is a markup over a discounted sum of future effective marginal costs. A higher wedge today raises $g_{1t}$ directly. A persistent wedge also raises the expected future terms. Resetting firms then choose a higher price, and inflation rises. The cost-push shock $u_t$ does this for a few quarters, with persistence $\rho_u$. The bad regime does it for as long as the regime lasts.
+
+\subsubsection{Market clearing with the rebate}
+
+The wedge is a transfer, not a resource cost. The aggregate factor payments of the intermediate firms are $w_t l_t + r_t k_{t-1}$, so their aggregate profits are
+\begin{equation*}
+F_t = y_t - (1+\tau_t) \left( w_t l_t + r_t k_{t-1} \right) .
+\end{equation*}
+The government collects the wedge and rebates it, so its budget constraint is
+\begin{equation*}
+T_t + R_{t-1} \frac{b_t}{p_t} = \frac{b_{t+1}}{p_t} + \tau_t \left( w_t l_t + r_t k_{t-1} \right) .
+\end{equation*}
+Substitute both into the household budget constraint. The bond terms cancel, and the transfer and the profits add up to
+\begin{equation*}
+T_t + F_t + R_{t-1} \frac{b_t}{p_t} - \frac{b_{t+1}}{p_t} = y_t - w_t l_t - r_t k_{t-1} .
+\end{equation*}
+The wedge has dropped out. The wage bill and the rental payments then cancel as in the Calvo model, leaving the same resource constraint,
+\begin{equation*}
+c_t + k_t = y_t + (1-\delta) k_{t-1} .
+\end{equation*}
+The wedge therefore affects the allocation only through the pricing decision of the firms.
+
+\subsubsection{Expectations with a Markov regime}
+
+Every expectation in the model is over the three continuous innovations and tomorrow's regime. The regime is independent of the innovations, so the expectation splits into a sum over tomorrow's regime. If today's regime is $i$, then for any variable $x_{t+1}$,
+\begin{equation*}
+\mathbb{E}_t \left[ x_{t+1} \right] = \sum_{j=1}^{2} P_{ij}\ \mathbb{E} \left[ x_{t+1} \,\middle|\, s_t,\ \zeta_{t+1} = \zeta_j \right] ,
+\end{equation*}
+where $\zeta_1 = -\bar\zeta_1$, $\zeta_2 = +\bar\zeta_2$, and the inner expectation is over $(\varepsilon_{z,t+1}, \varepsilon_{m,t+1}, \varepsilon_{u,t+1})$ only. The weights are the row of the transition matrix that belongs to today's regime. This applies to the two Euler equations and to the two reset-price recursions.
+
+The formula gives three nested versions of the model, which share all the equations above and differ only in the expectation.
+\begin{enumerate}
+  \item \textbf{Regime held.} The regime never changes, $P = I$, and the innovations are zero. This is a deterministic model for each regime.
+  \item \textbf{Switching.} The regime follows the Markov chain with the matrix $P$ and the continuous innovations are zero.
+  \item \textbf{Stochastic.} The regime follows the Markov chain and the three continuous shocks are on. This is the full model.
+\end{enumerate}
+The code solves them in this order, each one starting from the solution of the previous one.
+
+\subsubsection{Monetary policy}
+
+The Taylor rule is the output-growth rule of the Calvo model. The rule must not respond to the level of output. The two regimes have different steady-state levels of output, as we show next. A rule that responds to $y_t/y$ with one reference level $y$ would then pull inflation away from the target in both regimes. Output growth $y_t/y_{t-1}$ is one in any steady state, so under the growth rule inflation is at the target $\Pi$ in both regimes.
+
+\subsubsection{Steady state}
+
+\paragraph{The regime steady states.} Hold the regime fixed at the value $\bar\zeta$, set the three continuous shocks to zero, and let all variables be constant. There is one such steady state for each regime, with $\bar\zeta = -\bar\zeta_1$ and $\bar\zeta = +\bar\zeta_2$. Inflation is at the target in both, so $\Pi^{*}$, $v$, $R = \Pi/\beta$ and $r = 1/\beta - 1 + \delta$ are those of the Calvo model.
+
+The reset-price recursions in steady state pin down the effective marginal cost, not $mc$ itself. The same steps as in the Calvo model give
+\begin{equation*}
+(1+\bar\zeta)\, mc = \frac{\epsilon-1}{\epsilon}\, \Pi^{*}\, \frac{1 - \beta\theta\, \Pi^{\epsilon}}{1 - \beta\theta\, \Pi^{\epsilon-1}} \equiv mc^{C} ,
+\end{equation*}
+where $mc^{C}$ is the steady-state marginal cost of the Calvo model. The marginal cost at the market factor prices is therefore
+\begin{equation*}
+mc = \frac{mc^{C}}{1+\bar\zeta} .
+\end{equation*}
+In the bad regime the firms need a lower $mc$ to keep the same markup, which requires a lower wage. Invert the marginal cost formula for the wage and use the factor ratio,
+\begin{equation*}
+w = \left[ (1-\alpha)^{1-\alpha} \alpha^{\alpha}\, \frac{mc}{r^{\alpha}} \right]^{\frac{1}{1-\alpha}},
+\qquad
+\frac{k}{l} = \frac{\alpha}{1-\alpha} \frac{w}{r} .
+\end{equation*}
+
+\paragraph{Labor is not normalized.} In the Calvo model we set $l = 1$ and let $\phi$ adjust. Here $\phi$ is one number and there are two regimes, so labor cannot be one in both. We take $\phi$ from the steady state without a wedge, $\bar\zeta = 0$, which is the Calvo steady state. Labor in each regime then follows from the labor supply condition. Production and the resource constraint give consumption per unit of labor,
+\begin{equation*}
+\frac{c}{l} = \frac{1}{v} \left( \frac{k}{l} \right)^{\alpha} - \delta\, \frac{k}{l} ,
+\end{equation*}
+and the labor supply condition $\phi\, l^{\eta} = w/c$ gives
+\begin{equation*}
+l = \left[ \frac{w}{\phi\, (c/l)} \right]^{\frac{1}{1+\eta}} .
+\end{equation*}
+The remaining variables are
+\begin{equation*}
+k = \frac{k}{l}\, l, \qquad
+y = \frac{1}{v} \left( \frac{k}{l} \right)^{\alpha} l, \qquad
+c = \frac{c}{l}\, l, \qquad
+\lambda = \frac{1}{c}, \qquad
+g_1 = \frac{\lambda\, mc^{C}\, y}{1 - \beta\theta\, \Pi^{\epsilon}}, \qquad
+g_2 = \frac{\epsilon}{\epsilon-1}\, g_1 .
+\end{equation*}
+
+\paragraph{Numbers.} At the baseline calibration, relative to the Calvo steady state without a wedge:
+\begin{center}
+\begin{tabular}{lccccc}
+regime & $\bar\zeta$ & $k / k^{C}$ & $l$ & $y / y^{C}$ & $c / c^{C}$ \\
+\hline
+normal & $-0.025$ & $1.0556$ & $1.0163$ & $1.0292$ & $1.0221$ \\
+bad & $+0.025$ & $0.9487$ & $0.9845$ & $0.9724$ & $0.9788$ \\
+\end{tabular}
+\end{center}
+Capital is about $10\%$ lower in the bad regime than in the normal regime, and output is about $5.5\%$ lower.
+
+\paragraph{The stochastic steady states.} The regime steady states belong to the regime-held version of the model, where agents believe that the regime never changes. In the switching version agents know that the regime can change, and this changes their decisions even while the regime stays the same. The point where the economy rests when the regime is fixed, the continuous innovations are zero, and agents anticipate the switch is the regime-dependent stochastic steady state of Nu\~no, Renner and Scheidegger. There is one for each regime, and it has no closed form. It is a fixed point of the solved policy of the switching version.
 
 \appendix
 
