@@ -255,6 +255,96 @@ along impulse responses and simulated paths, even in this case.
 
 % RBC PLACEHOLDER
 
+\subsection{New Keynesian: Calvo Pricing with Supply Regimes}\label{sec:app-calvo-regimes}
+
+We consider a New Keynesian economy with capital accumulation, Calvo pricing, and the two supply disturbances of Nu\~no, Renner and Scheidegger, ``Monetary Policy with Supply Regimes.'' A representative household consumes, supplies labor, and saves in physical capital and nominal bonds. A competitive final-good producer aggregates a continuum of differentiated intermediate goods, each supplied by a monopolistically competitive intermediate firm that rents capital and hires labor to produce under a technology subject to an aggregate productivity shock. Each period a firm is allowed to change its price with probability $1-\theta$, and with probability $\theta$ it has to keep the price it had in the previous period. The intermediate firms pay a wedge on their factor payments, which is the sum of a continuous cost-push shock and a two-state Markov supply regime. Monetary policy follows a Taylor rule that responds to inflation and output growth and includes a monetary policy shock. The sources of aggregate uncertainty are the productivity shock, the monetary policy shock, the cost-push shock, and the supply regime.
+
+\paragraph{Household.} The representative household maximizes
+\begin{equation*}
+\mathbb{E}_0 \sum_{t=0}^{\infty} \beta^t \left\{ \log c_t - \phi \frac{l_t^{1+\eta}}{1+\eta} \right\}
+\end{equation*}
+subject to
+\begin{equation*}
+c_t + k_t + \frac{b_{t+1}}{p_t} = w_t l_t + (1 + r_t - \delta) k_{t-1} + R_{t-1} \frac{b_t}{p_t} + T_t + F_t ,
+\end{equation*}
+where $T_t$ is a lump-sum transfer from the government and $F_t$ is the profit of the intermediate firms. With $\lambda_t$ the multiplier on the budget constraint and $\Pi_t = p_t/p_{t-1}$, the first-order conditions are
+\begin{align}
+\frac{1}{c_t} &= \lambda_t, \label{eq:ms-hh-foc-c} \\
+\phi\, l_t^{\eta} &= \lambda_t w_t, \\
+\lambda_t &= \beta\, \mathbb{E}_t \left[ \lambda_{t+1} \frac{R_t}{\Pi_{t+1}} \right], \\
+\lambda_t &= \beta\, \mathbb{E}_t \left[ \lambda_{t+1} (1 + r_{t+1} - \delta) \right]. \label{eq:ms-hh-foc-capital}
+\end{align}
+
+\paragraph{Final good producer.} The final good is $y_t = \left( \int_0^1 y_{it}^{\frac{\epsilon-1}{\epsilon}} di \right)^{\frac{\epsilon}{\epsilon-1}}$. The demand for intermediate good $i$ and the price index are
+\begin{equation}
+y_{it} = \left( \frac{p_{it}}{p_t} \right)^{-\epsilon} y_t, \qquad
+p_t = \left( \int_0^1 p_{it}^{1-\epsilon} di \right)^{\frac{1}{1-\epsilon}} . \label{eq:ms-final-good}
+\end{equation}
+
+\paragraph{Intermediate good producers.} Firm $i$ produces $y_{it} = e^{z_t} k_{it-1}^{\alpha} l_{it}^{1-\alpha}$. The firm pays a proportional wedge $\tau_t$ on its factor payments, so that hiring $l_{it}$ and renting $k_{it-1}$ costs $(1+\tau_t) \left( w_t l_{it} + r_t k_{it-1} \right)$. The wedge is the sum of a cost-push shock $u_t$ and a supply regime $\zeta_t$,
+\begin{equation}
+\tau_t = u_t + \zeta_t . \label{eq:ms-wedge}
+\end{equation}
+The cost-push shock is a disturbance that raises the cost of producing a unit of output, and therefore inflation, with no change in productivity or in demand. It follows
+\begin{equation}
+u_t = \rho_u u_{t-1} + \sigma_u \varepsilon_{u,t}, \qquad \varepsilon_{u,t} \sim \mathcal{N}(0,1) . \label{eq:ms-shock-u}
+\end{equation}
+The supply regime is a persistent state that holds the wedge at a low or a high level for a long stretch of time. It is a two-state Markov chain. In regime 1, the normal regime, $\zeta_t = -\bar\zeta_1$. In regime 2, the bad regime, $\zeta_t = +\bar\zeta_2$. The transition matrix is
+\begin{equation}
+P = \begin{pmatrix} 1 - p_{12} & p_{12} \\ p_{21} & 1 - p_{21} \end{pmatrix}, \label{eq:ms-regime}
+\end{equation}
+where $p_{12}$ is the probability of moving from the normal regime to the bad regime and $p_{21}$ is the probability of moving back.
+
+The wedge multiplies the wage bill and the rental bill by the same factor, so it does not change the cost-minimizing mix of capital and labor. Cost minimization gives the factor ratio
+\begin{equation}
+\frac{k_{it-1}}{l_{it}} = \frac{\alpha}{1-\alpha} \frac{w_t}{r_t} , \label{eq:ms-factor-ratio}
+\end{equation}
+and the real marginal cost of the firm is $(1+\tau_t)\, mc_t$, where
+\begin{equation}
+mc_t = \left( \frac{1}{1-\alpha} \right)^{1-\alpha} \left( \frac{1}{\alpha} \right)^{\alpha} \frac{w_t^{1-\alpha} r_t^{\alpha}}{e^{z_t}} \label{eq:ms-mc}
+\end{equation}
+is the real marginal cost without the wedge. Both are common across all intermediate firms.
+
+Each period a randomly chosen fraction $1-\theta$ of firms reset their price. The other firms keep the price they had in the previous period. Let $\Pi_t^{*} = p_t^{*}/p_t$ be the relative reset price. The price index implies
+\begin{equation}
+\Pi_t^{*} = \left( \frac{1 - \theta\, \Pi_t^{\epsilon-1}}{1-\theta} \right)^{\frac{1}{1-\epsilon}} ,
+\end{equation}
+and the price dispersion $v_t \equiv \int_0^1 (p_{it}/p_t)^{-\epsilon} di$ follows
+\begin{equation}
+v_t = \theta\, \Pi_t^{\epsilon}\, v_{t-1} + (1-\theta)\, (\Pi_t^{*})^{-\epsilon} .
+\end{equation}
+The optimal reset price is characterized by
+\begin{align}
+g_{1t} &= \lambda_t\, (1+\tau_t)\, mc_t\, y_t + \beta\theta\, \mathbb{E}_t \left[ \Pi_{t+1}^{\epsilon}\, g_{1t+1} \right], \\
+g_{2t} &= \lambda_t\, \Pi_t^{*}\, y_t + \beta\theta\, \Pi_t^{*}\, \mathbb{E}_t \left[ \Pi_{t+1}^{\epsilon-1}\, \frac{g_{2t+1}}{\Pi_{t+1}^{*}} \right], \\
+g_{2t} &= \frac{\epsilon}{\epsilon-1}\, g_{1t} .
+\end{align}
+The wedge enters only the first of these three equations.
+
+\paragraph{Government.} The central bank follows the Taylor rule
+\begin{equation}
+R_t = R \left( \frac{\Pi_t}{\Pi} \right)^{\gamma_\Pi} \left( \frac{y_t}{y_{t-1}} \right)^{\gamma_{\Delta y}} e^{\xi_t}, \label{eq:ms-taylor}
+\end{equation}
+where $R$ and $\Pi$ are the steady-state values. The government collects the revenue from the wedge, $\tau_t \left( w_t l_t + r_t k_{t-1} \right)$, and rebates it to the household as a lump sum.
+
+\paragraph{Market clearing.}
+\begin{align}
+y_t &= \frac{e^{z_t} k_{t-1}^{\alpha} l_t^{1-\alpha}}{v_t}, \\
+c_t + k_t &= y_t + (1-\delta) k_{t-1} .
+\end{align}
+The wedge is a transfer from the firms to the household and uses no resources, so it does not appear in the resource constraint. It affects the allocation only through the prices that the firms set.
+
+\paragraph{Shocks.} The productivity shock and the monetary policy shock follow
+\begin{align}
+z_t &= \rho z_{t-1} + \sigma_z \varepsilon_{z,t}, \label{eq:ms-shock-z} \\
+\xi_t &= \rho_m \xi_{t-1} + \sigma_m \varepsilon_{m,t}, \label{eq:ms-shock-m}
+\end{align}
+with $\varepsilon_{z,t}, \varepsilon_{m,t} \sim \mathcal{N}(0,1)$. The cost-push shock follows \cref{eq:ms-shock-u} and the supply regime follows the Markov chain with the transition matrix \cref{eq:ms-regime}. The regime is independent of the three innovations $\varepsilon_{z,t}$, $\varepsilon_{m,t}$, and $\varepsilon_{u,t}$. Every expectation is taken over the three innovations and the regime of the next period.
+
+\paragraph{State space and policy.} The state is $s_t = (z_t, k_{t-1}, \xi_t, v_{t-1}, y_{t-1}, u_t, \zeta_t)$. Lagged dispersion $v_{t-1}$ is a state because it enters the law of motion of $v_t$, and $y_{t-1}$ is a state because it enters the Taylor rule. The cost-push shock $u_t$ and the regime $\zeta_t$ are exogenous states. The policy is $\left(k(s_t), l(s_t), \Pi(s_t), g_1(s_t)\right)$.
+
+\paragraph{Calibration values.} The calibration values can be found in \cref{app:calibration}.
+
 \subsection{New Keynesian: Rotemberg Pricing}\label{sec:app-rotemberg}
 
 We consider a standard New Keynesian economy with capital accumulation and nominal rigidities. A representative household consumes, supplies labor, and saves in physical capital and nominal bonds. A competitive final-good producer aggregates a continuum of differentiated intermediate goods, each supplied by a monopolistically competitive intermediate firm that rents capital and hires labor to produce under a technology subject to an aggregate productivity shock. Price stickiness takes the Rotemberg form, where firms face a quadratic cost of adjusting their nominal price. Monetary policy follows a Taylor rule that responds to inflation and output growth and includes a monetary policy shock. The two exogenous shocks, to productivity and to the policy rate, are the only sources of aggregate uncertainty.
@@ -369,6 +459,40 @@ c_t + k_t &= y_t + (1-\delta) k_{t-1} .
 \appendix
 
 \section{Calibration Values}\label{app:calibration}
+
+\Cref{tab:calib-nk-calvo-regimes} reports the baseline calibration of the New Keynesian model with Calvo pricing and supply regimes. The values of the cost-push shock and the supply regime are those of Table 1 of Nu\~no, Renner and Scheidegger. Costs are $2.5\%$ lower in the normal regime and $2.5\%$ higher in the bad regime, and a regime lasts 52 quarters on average. The labor disutility scale $\phi$ is calibrated so that steady-state labor equals one in the model without the wedge, $\tau_t = 0$.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{llc}
+\toprule
+Parameter & Description & Value \\
+\midrule
+$\beta$ & Discount factor & $0.99$ \\
+$\alpha$ & Capital share & $1/3$ \\
+$\delta$ & Depreciation rate & $0.025$ \\
+$\eta$ & Inverse Frisch elasticity & $1.0$ \\
+$\phi$ & Labor disutility scale & $l_{ss} = 1$ at $\tau_t = 0$ \\
+$\epsilon$ & Elasticity of substitution across intermediate goods & $10.0$ \\
+$\theta$ & Probability of not resetting the price & $0.8$ \\
+$\Pi$ & Gross inflation target & $1.005$ \\
+$\gamma_\Pi$ & Taylor rule response to inflation & $2.0$ \\
+$\gamma_{\Delta y}$ & Taylor rule response to output growth & $0.5$ \\
+$\rho$ & Persistence of the productivity shock & $0.95$ \\
+$\sigma_z$ & Standard deviation of the productivity shock & $0.007$ \\
+$\rho_m$ & Persistence of the monetary policy shock & $0.9$ \\
+$\sigma_m$ & Standard deviation of the monetary policy shock & $0.001$ \\
+$\rho_u$ & Persistence of the cost-push shock & $0.9$ \\
+$\sigma_u$ & Standard deviation of the cost-push shock & $0.0014$ \\
+$\bar\zeta_1$ & Size of the wedge in the normal regime & $0.025$ \\
+$\bar\zeta_2$ & Size of the wedge in the bad regime & $0.025$ \\
+$p_{12}$ & Transition probability, normal to bad regime & $1/52$ \\
+$p_{21}$ & Transition probability, bad to normal regime & $1/52$ \\
+\bottomrule
+\end{tabular}
+\caption{Baseline calibration of the New Keynesian model with Calvo pricing and supply regimes.}
+\label{tab:calib-nk-calvo-regimes}
+\end{table}
 
 \Cref{tab:calib-nk-rotemberg} reports the baseline calibration of the New Keynesian model with Rotemberg pricing. The labor disutility scale $\phi$ is not set directly but calibrated so that steady-state labor equals one, $l_{ss} = 1$.
 

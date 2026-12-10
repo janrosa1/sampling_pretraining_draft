@@ -615,18 +615,26 @@ This is the Calvo model of the previous section with the two supply shocks of Nu
 
 \paragraph{Government.} The central bank follows the Taylor rule of the Calvo model, equation \eqref{eq:calvo-taylor}.
 
-\paragraph{The cost wedge.} The intermediate firm pays a proportional wedge $\tau_t$ on its factor payments. The wedge is the sum of a cost-push shock and a supply regime,
+\paragraph{The cost wedge.} The intermediate firm pays a proportional wedge $\tau_t$ on its factor payments, so one unit of output costs the firm $(1+\tau_t)$ times its true marginal cost. The wedge is the sum of a cost-push shock and a supply regime,
 \begin{equation}
 1 + \tau_t = 1 + u_t + \zeta_t .
 \end{equation}
-The revenue from the wedge is rebated to the household as a lump sum.
+By a \emph{cost-push shock} we mean a disturbance $u_t$ that raises the cost of producing a unit of output, and therefore inflation, with no change in productivity or in demand. It is an AR(1),
+\begin{equation}
+u_t = \rho_u u_{t-1} + \sigma_u \varepsilon_{u,t}, \qquad \varepsilon_{u,t} \sim \mathcal{N}(0,1),
+\end{equation}
+with persistence $\rho_u$ and innovation scale $\sigma_u$, so it dies out over a few quarters. By a \emph{supply regime} we mean a persistent state $\zeta_t$ that holds the wedge at a high or a low level for a long stretch of time. It is a two-state Markov chain that takes the value $-\bar\zeta_1$ in the normal regime and $+\bar\zeta_2$ in the bad regime, with transition matrix
+\begin{equation}
+P = \begin{pmatrix} 1 - p_{12} & p_{12} \\ p_{21} & 1 - p_{21} \end{pmatrix},
+\end{equation}
+where $p_{12}$ is the probability of moving from the normal regime to the bad regime and $p_{21}$ the probability of moving back. The regime is independent of the continuous innovations. The revenue from the wedge is rebated to the household as a lump sum.
 
-\paragraph{Intermediate good producers.} Firm $i$ produces $y_{it} = e^{z_t} k_{it-1}^{\alpha} l_{it}^{1-\alpha}$. The factor ratio and the real marginal cost $mc_t$ are those of the Calvo model,
+\paragraph{Intermediate good producers.} Firm $i$ produces $y_{it} = e^{z_t} k_{it-1}^{\alpha} l_{it}^{1-\alpha}$. The firm pays $(1+\tau_t)$ on every unit of its factor payments, so its marginal cost is no longer the one of the Calvo model. We keep the symbol $mc_t$ for the Calvo expression, which is the marginal cost at the market factor prices $w_t$ and $r_t$ without the wedge. The marginal cost that the firm faces is the \emph{effective marginal cost} $(1+\tau_t)\, mc_t$. The wedge multiplies the wage bill and the rental bill by the same factor, so the factor ratio is the one of the Calvo model,
 \begin{align}
 \frac{k_{it-1}}{l_{it}} &= \frac{\alpha}{1-\alpha} \frac{w_t}{r_t}, \\
-mc_t &= \left( \frac{1}{1-\alpha} \right)^{1-\alpha} \left( \frac{1}{\alpha} \right)^{\alpha} \frac{w_t^{1-\alpha} r_t^{\alpha}}{e^{z_t}} ,
+mc_t &= \left( \frac{1}{1-\alpha} \right)^{1-\alpha} \left( \frac{1}{\alpha} \right)^{\alpha} \frac{w_t^{1-\alpha} r_t^{\alpha}}{e^{z_t}} .
 \end{align}
-and the cost of one unit of output to the firm is $(1+\tau_t)\, mc_t$. The reset price and the price dispersion are also unchanged,
+Both are derived in the section on cost minimization with the wedge below. The reset price and the price dispersion are also unchanged,
 \begin{align}
 \Pi_t^{*} &= \left( \frac{1 - \theta\, \Pi_t^{\epsilon-1}}{1-\theta} \right)^{\frac{1}{1-\epsilon}} , \\
 v_t &= \theta\, \Pi_t^{\epsilon}\, v_{t-1} + (1-\theta)\, (\Pi_t^{*})^{-\epsilon} .
