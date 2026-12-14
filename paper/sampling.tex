@@ -48,6 +48,12 @@ urlcolor=cyan
 \newcommand{\condcov}[2]{\ensuremath{\mathrm{cov}\left({#1} \; \middle| \; {#2} \right)}}
 \newcommand{\expec}[2][]{\ensuremath{\mathbb{E}_{{#1}}\left[ {#2} \right]}}
 \newcommand{\bigO}[1]{\ensuremath{\mathcal{O}(#1)}}
+\newtheorem{lemma}{Lemma}
+
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\PF}{\mathrm{PF}}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+
 \newcommand\blfootnote[1]{%
 \begingroup
 \renewcommand\thefootnote{}\footnote{#1}%
@@ -245,7 +251,223 @@ along impulse responses and simulated paths, even in this case.
 
 \section{The Method}\label{sec:method}
 
-% METHOD PLACEHOLDER
+Many dynamic macroeconomic models, including the canonical formulations of the
+RBC and New Keynesian models, combine two ingredients: mean-zero aggregate
+stochastic shocks and endogenous state variables, which together determine the
+dynamics of the modeled economy. In this paper we argue that the two
+ingredients can be treated sequentially. Solving the simplified,
+perfect-foresight version of the model, which keeps the dynamics of the
+endogenous state variables but shuts down the stochastic shocks, delivers a
+solution that is already close, in terms of the maximum difference over the
+sample, to the solution of the full stochastic model.
+
+This section has two parts. \Cref{sec:method-error} shows that the
+perfect-foresight solution satisfies the equations of the stochastic model up
+to an error proportional to the standard deviation of the shocks. The
+remaining subsections present the method that obtains the full stochastic
+solution with the perfect-foresight solution as the starting point:
+\cref{sec:method-sampling} uses the perfect-foresight solution to sample the
+state space, \cref{sec:method-recursive} constructs the recursive
+perfect-foresight policy on that sample, and \cref{sec:nk} describes the
+Newton--Kantorovich iterations and their convergence guarantees.
+
+\subsection{Stochastic Error of the Perfect-Foresight Solution}\label{sec:method-error}
+
+Consider a stochastic model with states
+$s=(x,z)\in\cS$, where $x$ collects the endogenous state variables and $z$ is
+an exogenous state that follows the standard process
+$z'=\rho z+\sigma\varepsilon$. For simplicity, $\varepsilon$ is a
+discretization of the standard normal distribution, with nodes $\varepsilon_q$
+and weights $w_q>0$ such that $\sum_q w_q=1$, $\sum_q w_q\varepsilon_q=0$ and
+$\sum_q w_q\varepsilon_q^2=1$, so that $\sigma$ is the standard deviation of
+the shock. The model can be written as functional equations indexed by
+$\sigma$: the solution is a policy function $f^{*}:\cS\to\R^{N}$ such that
+$l(f^{*},\sigma)(s)=0$, where
+\begin{equation}\label{eq:l}
+  l(f,\sigma)(s) \;=\; \sum_q w_q\,
+  G\bigl(s,\,f(s),\,s'_q,\,f(s'_q)\bigr),
+  \qquad s'_q=\bigl(x',\ \rho z+\sigma\varepsilon_q\bigr),
+\end{equation}
+$G$ collects the model equations and $x'=h(s,f(s))$ is next period's
+endogenous state, which is known today. In practice the solution is computed
+on a given sample $S\subset\cS$ that we assume covers the state space, so
+$l(f^{*},\sigma)(s)=0$ is required for all $s\in S$.
+
+For example, in the simple consumption--saving RBC model the state is
+$s=(k,z)$ (capital and TFP), the policy function maps states into consumption,
+and $l$ is the Euler residual, whose expectation is taken over next-period
+consumption. The state space can include many more shocks and state variables,
+in which case $\sigma$ is the largest standard deviation among the shocks. The
+policy function can also be vector-valued: in a model with heterogeneous
+agents it stacks the consumption functions of hundreds of consumers over the
+asset and productivity grids.
+
+Consider now the perfect-foresight
+version of the model, with policy function $f^{\PF}$ that solves
+$l(f^{\PF},0)(s)=0$ for all $s\in S$. This is the same functional equation
+with $\sigma=0$: all successor states in \eqref{eq:l} coincide,
+$s'_q=s'_0:=(x',\rho z)$, and no expectation has to be computed.
+
+We now bound the residual that the perfect-foresight policy leaves in the
+equations of the stochastic model. The bound requires two regularity
+conditions. Throughout, $\abs{\cdot}$ denotes the max norm. We assume that $G$ is Lipschitz in the successor state and successor policy,
+\[
+  \abs{G(s,y,s_1',y_1')-G(s,y,s_2',y_2')}\;\le\;
+  L_G\bigl(\abs{s_1'-s_2'}+\abs{y_1'-y_2'}\bigr),
+\]
+and that the perfect-foresight policy is Lipschitz in the state,
+\[
+  \abs{f^{\PF}(s_1)-f^{\PF}(s_2)}\;\le\; L_f\abs{s_1-s_2} .
+\]
+
+\begin{lemma}\label{lem:res}
+If $G$ and $f^{\PF}$ are Lipschitz with constants $L_G$ and $L_f$, then
+\[
+  \max_{s\in S}\,\abs{l(f^{\PF},\sigma)(s)} \;\le\; L_G\,(1+L_f)\,\sigma .
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $s\in S$. Since $l(f^{\PF},0)(s)=0$ and $\sum_q w_q=1$,
+\begin{align*}
+  \abs{l(f^{\PF},\sigma)(s)}
+  &= \abs{l(f^{\PF},\sigma)(s)-l(f^{\PF},0)(s)} \\
+  &\le \sum_q w_q\,
+     \abs{G\bigl(s,f^{\PF}(s),s'_q,f^{\PF}(s'_q)\bigr)-G\bigl(s,f^{\PF}(s),s'_0,f^{\PF}(s'_0)\bigr)} \\
+  &\le L_G\sum_q w_q\bigl(\abs{s'_q-s'_0}+\abs{f^{\PF}(s'_q)-f^{\PF}(s'_0)}\bigr)
+   \;\le\; L_G(1+L_f)\sum_q w_q\,\abs{s'_q-s'_0} \\
+  &= L_G(1+L_f)\,\sigma\sum_q w_q\,\abs{\varepsilon_q}
+   \;\le\; L_G(1+L_f)\,\sigma .
+\end{align*}
+The equality in the last line holds because $s'_q$ and $s'_0$ differ only in
+the exogenous state, by $\sigma\varepsilon_q$. The last step uses
+$\sum_q w_q\abs{\varepsilon_q}\le\bigl(\sum_q w_q\varepsilon_q^2\bigr)^{1/2}=1$.
+\end{proof}
+
+The perfect-foresight policy therefore solves the stochastic model on the
+sample up to an error of order $\sigma$, with a constant that depends only on
+the Lipschitz constants of the model and of the policy itself.
+
+The Lipschitz conditions do not have to hold globally. In many models $G$ and
+$f^{\PF}$ are not Lipschitz over the whole, theoretically admissible, state
+space. For example, as capital goes to zero so does consumption, marginal
+utility is unbounded, and the Euler residual can go to infinity. The proof of
+\cref{lem:res}, however, uses the Lipschitz properties only at the sample
+points and their one-period-ahead successor states $s'_q$ and $s'_0$, which
+form a bounded set because the nodes of the discretized shock are bounded.
+$L_G$ and $L_f$ are therefore the constants on this set, not on $\cS$.
+
+This set typically lies in the regular part of the state space. The law of
+motion of the state variables moves the economy away from the irregular part
+(in the RBC model, under standard assumptions, capital stays bounded away from
+zero), so a sample drawn from the region that the economy actually visits lies
+where $G$ and $f^{\PF}$ are regular. The bound of \cref{lem:res} is then valid
+with the constants of that region. These constants are finite, but they grow
+if the sample approaches the irregular part of the state space. In our
+applications we have not found this to be a problem.
+
+The bound of \cref{lem:res} concerns residuals, not policies. A low residual of the
+perfect-foresight policy does not automatically mean that the policy is close
+to the stochastic solution in the functional norm
+$\max_{s\in S}\abs{f^{*}(s)-f^{\PF}(s)}$. The two can differ if the residual
+map $l$ has a large plateau region, on which very different policies deliver
+similar residuals. This is a theoretical possibility, but it did not arise in
+the stochastic models we solved: there the perfect-foresight solutions were
+close to the full stochastic solutions. Formally, we found that there exists a
+constant $\kappa$ such that, over the sample,
+\[
+  \abs{f^{*}-f^{\PF}} \;\le\;
+  \kappa\,\abs{l(f^{*},\sigma)-l(f^{\PF},\sigma)} .
+\]
+Since $l(f^{*},\sigma)=0$ on the sample, \cref{lem:res} then gives
+\[
+  \abs{f^{*}-f^{\PF}} \;\le\; \kappa\,L_G\,(1+L_f)\,\sigma .
+\]
+
+\subsection{Sampling from the Perfect-Foresight Solution}\label{sec:method-sampling}
+
+The
+perfect-foresight solution has low residuals over the states it visits. In the
+cases we tested this led to a close approximation of the policy functions and,
+in consequence, of the laws of motion of the state variables. It is therefore
+a natural candidate for a sampler over a high-dimensional state space. The
+alternatives are less attractive. A rectangular grid is intractable in a
+high-dimensional space, and it covers the relevant region poorly, because the
+ergodic distribution of the model often sits on a low-measure subset of the
+space. Ad hoc high-dimensional constructions, such as Smolyak grids, also
+provide worse coverage, because they do not use the law of motion of the
+endogenous state variables defined by the model equations.
+
+The sampler is built on the
+\textit{sequential} formulation of the perfect-foresight problem, which is
+stated in terms of policy values along a trajectory and not in terms of a
+policy function. Given an initial state $s_0=(x_0,z_0)$, the unknowns are the
+policy values $y_0,y_1,\ldots,y_T\in\R^{N}$, where $y_t$ is the value that the
+perfect-foresight policy takes at the state visited in period $t$,
+$y_t=f^{\PF}(s_t)$. They determine the trajectory of the state variables
+$s_0,s_1,\ldots,s_T$ through the laws of motion
+\begin{equation}\label{eq:seq-states}
+  s_{t+1}=(x_{t+1},z_{t+1})=\bigl(h(s_t,y_t),\ \rho z_t\bigr),
+  \qquad t=0,\ldots,T-1 .
+\end{equation}
+We solve for the policy values that satisfy the model equations along this
+trajectory,
+\begin{equation}\label{eq:seq-residual}
+  \abs{G\bigl(s_t,\,y_t,\,s_{t+1},\,y_{t+1}\bigr)}<\delta,
+  \qquad t=0,\ldots,T-1 ,
+\end{equation}
+where $\delta$ is the tolerance of the solver.
+% TODO: state the terminal condition on $y_T$ (or the regularization) that
+% closes the system, and the choice of $T$.
+Condition \eqref{eq:seq-residual} is the perfect-foresight residual
+\eqref{eq:l} with $\sigma=0$, evaluated along the trajectory: with no shocks
+the only successor of $s_t$ is $s_{t+1}$, so
+$G(s_t,y_t,s_{t+1},y_{t+1})=l(f^{\PF},0)(s_t)$. The sequential problem
+therefore delivers the values of the perfect-foresight policy at the visited
+states without constructing the policy function over the whole state space.
+
+In practice, sampling boils down to solving several chains.
+Each chain consists of the following steps:
+\begin{enumerate}
+  \item Solve for the steady state of the dynamic model, take it as $s_0$, and
+  set the round counter to $r=0$.
+  \item Solve the sequential formulation of the perfect-foresight problem from
+  $s_0$, which gives a trajectory $s_0,s_1,\ldots,s_T$. Increase $r$ by 1.
+  \item If $r$ is below the preset number of rounds, take $s_1$ as the new
+  $s_0$ and return to step 2, with the previous trajectory as the starting
+  guess for the solver.
+  % TODO: say how the new round differs from the tail of the previous
+  % trajectory (the draw of the shocks).
+\end{enumerate}
+Nonlinear solvers handle many chains and rounds quickly, especially because
+the starting guess of each round is already very close to its solution. For
+the representative-agent model we typically take 8 to 16 chains with 150
+rounds each, and each chain takes about 30 seconds.
+
+The sample is constructed from the states $s_0,s_1,s_2$ of each round only.
+This avoids a concentration of the sample near the steady state.
+
+\subsection{Recursive Perfect-Foresight Solution}\label{sec:method-recursive}
+
+The previous step delivers the sample and the corresponding solution of the
+perfect-foresight model along the trajectories. We use them to construct the
+\textit{recursive} perfect-foresight solution, that is, an approximation of
+$f^{\PF}$ that takes as its argument any state in the state space, not only a
+state on a computed trajectory. We approximate $f^{\PF}$ with a neural network
+$f^{\theta}$ from a (possibly large) family of parametric functions indexed by
+$\theta\in\Theta$. The main advantages of a neural network here are its
+flexibility over a highly irregular grid and the fast computation of
+derivatives.
+
+The construction has two stages. We first train $f^{\theta}$ on the pairs
+$(s_t,y_t)$ of states and policy values from the sampled trajectories. We then polish the solution by
+minimizing the residual $l(f^{\theta},0)$ with a version of the
+Newton--Kantorovich algorithm described in \cref{sec:nk}.
+
+\subsection{Recursive Stochastic Solution}\label{sec:method-recursive_stch}
+ 
+\subsection{Newton--Kantorovich Convergence Guarantees}\label{sec:nk}
+
 
 \section{Applications}\label{sec:applications}
 
