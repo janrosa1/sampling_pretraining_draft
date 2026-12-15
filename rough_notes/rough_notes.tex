@@ -21,6 +21,11 @@
 \section{The Models}
 
 \begin{enumerate}
+  \item \textbf{HANK (one asset).} Heterogeneous-agent New Keynesian model with
+  one asset, a borrowing constraint, sticky wages, and two aggregate demand
+  shocks, with and without a zero lower bound. The baseline economy of Bianchi
+  and Kaplan (2026, Section~3) without discount-factor heterogeneity.
+
   \item \textbf{NK (Rotemberg).} Basic New Keynesian model with capital and
   Rotemberg quadratic price-adjustment costs. Rotemberg, ``Sticky Prices in the
   United States,'' \emph{JPE} (1982); textbook form in Gal\'i, \emph{Monetary
@@ -42,6 +47,410 @@
   AR(1) shock and a two-state Markov supply regime in the firm's cost wedge.
   Nu\~no, Renner and Scheidegger, ``Monetary Policy with Supply Regimes.''
 \end{enumerate}
+
+\newpage
+\section{HANK (one asset)}
+
+This is a New Keynesian model in which households differ in their wealth and in their labor productivity. There is no representative household. It is the baseline economy of Bianchi and Kaplan (2026, Section~3) with three changes: all households have the same discount factor, there are two aggregate demand shocks, and the Taylor rule responds to wage inflation. The code is in the repository \texttt{Sampling\_pretraining\_HA}, and its own note is \texttt{notes/HANK\_newton\_kantorovich.tex}. That note also covers the numerical method. Here we cover only the model.
+
+Three things are different from the three other models in these notes. Households cannot insure against their own productivity risk and cannot borrow, so they differ in wealth. Wages are sticky and prices are flexible, the reverse of the other models. There is no capital. The only asset is government debt.
+
+\paragraph{Notation.} We follow the notation of the HANK repository, so several symbols change their meaning relative to the sections below.
+\begin{center}
+\begin{tabular}{lll}
+symbol & here & in the sections below \\
+\hline
+$\xi_t$ & preference shock & monetary policy shock \\
+$u_t$ & transfer shock & cost-push shock \\
+$\tau$ & labor income tax rate & cost wedge $\tau_t$ \\
+$\chi$ & scale of the disutility of labor & inflation indexation \\
+$\nu$ & Frisch elasticity & (not used, $\eta$ was its inverse) \\
+$\pi_t$ & net wage inflation & $\Pi_t$ was gross price inflation \\
+$r_t$ & net real rate on bonds & rental rate of capital \\
+$i_t$ & net nominal rate & $R_t$ was the gross nominal rate \\
+$T_t$ & lump-sum transfer & lump-sum transfer \\
+\end{tabular}
+\end{center}
+Lowercase letters with a household index, such as $c_{it}$ and $a_{it}$, are individual variables. Uppercase letters, such as $C_t$, $Y_t$, $N_t$ and $B_t$, are aggregates. The repository writes a prime for the next period and a subscript minus for the previous period. We write time subscripts. Its $a'$ is our $a_{it}$, its $a$ is our $a_{it-1}$, and its $r_{-}$ is our $r_{t-1}$.
+
+\subsection{The equations}
+
+\paragraph{Household.} There is a unit mass of households, indexed by $i$. Household $i$ has productivity $e_{it}$, which is the number of efficiency units of labor that one of its hours is worth. Productivity follows a Markov chain with $n_e$ values and transition matrix $P(e, e')$, where $P(e, e')$ is the probability of moving from the value $e$ today to the value $e'$ tomorrow. The mean of productivity across households is one. The draws are independent across households. The household maximizes
+\begin{equation*}
+\mathbb{E}_0 \sum_{t=0}^{\infty} \beta^t e^{\xi_t} \left\{ \log c_{it} - \chi \frac{N_t^{1+1/\nu}}{1+1/\nu} \right\} .
+\end{equation*}
+The elements of the objective are the following.
+\begin{itemize}
+  \item $\mathbb{E}_0$ is the expectation at date 0 over the household's own future productivity and over the aggregate shocks.
+  \item $\beta \in (0,1)$ is the discount factor.
+  \item $c_{it}$ is the consumption of household $i$, and $\log c_{it}$ is the utility from it.
+  \item $N_t$ is hours worked. The household does not choose its hours. They are set by a union and are the same for every household, so $N_t$ has no index $i$.
+  \item $\chi N_t^{1+1/\nu}/(1+1/\nu)$ is the disutility of hours, where $\chi > 0$ scales the disutility and $\nu > 0$ is the Frisch elasticity of labor supply.
+  \item $\xi_t$ is the preference shock. It is an aggregate shock, the same for every household. It multiplies the whole utility of period $t$ by $e^{\xi_t}$, so a high $\xi_t$ means that the present period counts more. It follows the AR(1) process
+  \begin{equation}
+  \xi_t = \rho_\xi\, \xi_{t-1} + \sigma_\xi\, \varepsilon_{\xi,t}, \qquad \varepsilon_{\xi,t} \sim \mathcal{N}(0,1) , \label{eq:hank-shock-xi}
+  \end{equation}
+  with persistence $\rho_\xi$ and innovation scale $\sigma_\xi$. Its mean is zero, so on average $e^{\xi_t}$ is close to one.
+\end{itemize}
+The household faces the budget constraint and the borrowing constraint
+\begin{equation}
+c_{it} + a_{it} = (1 + r_{t-1})\, a_{it-1} + (1-\tau)\, e_{it}\, Y_t + T_t, \qquad a_{it} \ge 0 . \label{eq:hank-budget}
+\end{equation}
+The elements of the constraints are the following.
+\begin{itemize}
+  \item $a_{it}$ is the assets that the household carries from period $t$ into period $t+1$. The only asset is a one-period real government bond. $a_{it-1}$ is the assets chosen in the previous period.
+  \item $r_{t-1}$ is the real interest rate on the bonds bought in period $t-1$. It is set in period $t-1$ and paid in period $t$.
+  \item $Y_t$ is aggregate output. The household's labor income before tax is $e_{it}\, Y_t$, which is derived below.
+  \item $\tau$ is the tax rate on labor income, so $(1-\tau)\, e_{it}\, Y_t$ is labor income after tax.
+  \item $T_t$ is a lump-sum transfer from the government, the same for every household.
+  \item $a_{it} \ge 0$ says that the household cannot borrow.
+\end{itemize}
+The household chooses $c_{it}$ and $a_{it}$ and takes $N_t$, $Y_t$, $T_t$ and the interest rates as given. The Euler equation is
+\begin{equation}
+\frac{1}{c_{it}} \ge \beta\, (1 + r_t)\, \mathbb{E}_t \left[ \frac{e^{\xi_{t+1} - \xi_t}}{c_{it+1}} \right], \qquad \text{with equality if } a_{it} > 0 , \label{eq:hank-euler}
+\end{equation}
+where $r_t$ is the real rate on the bonds bought in period $t$, and $\mathbb{E}_t$ is the expectation given the information of period $t$.
+
+\paragraph{Production.} A competitive firm produces the final good from labor, $Y_t = N_t$. Prices are flexible. The real wage is one, profits are zero, and price inflation equals wage inflation $\pi_t$.
+
+\paragraph{Union.} Nominal wages are sticky. Wage setting gives the wage Phillips curve
+\begin{equation}
+\pi_t = \kappa \left( \chi N_t^{1/\nu} - \frac{1-\tau}{C_t} \right) + \beta\, \mathbb{E}_t\, \pi_{t+1} , \label{eq:hank-nkpc}
+\end{equation}
+where $C_t$ is aggregate consumption.
+
+\paragraph{Government.} The government consumes the constant amount $G$, taxes labor income at the rate $\tau$, pays the lump-sum transfer $T_t$ to every household, and issues real debt $B_t$,
+\begin{align}
+B_t &= (1 + r_{t-1})\, B_{t-1} + G + T_t - \tau Y_t, \label{eq:hank-gov} \\
+T_t &= \bar T e^{u_t} - \phi_B\, \bar r\, (B_{t-1} - \bar B) , \label{eq:hank-transfer}
+\end{align}
+where $\bar T$, $\bar r$ and $\bar B$ are the steady-state values of the transfer, the real rate and the debt.
+
+\paragraph{Monetary policy.} The central bank sets the nominal rate with a Taylor rule on wage inflation. The inflation target is zero. Without and with the zero lower bound the rule is
+\begin{equation}
+i_t = \bar r + \phi_\pi \pi_t \qquad \text{or} \qquad i_t = \max \left\{ 0,\ \bar r + \phi_\pi \pi_t \right\} . \label{eq:hank-taylor}
+\end{equation}
+The real rate on bonds is linked to the nominal rate by the Fisher equation
+\begin{equation}
+1 + r_t = (1 + i_t)\, \mathbb{E}_t \left[ \frac{1}{1 + \pi_{t+1}} \right] . \label{eq:hank-fisher}
+\end{equation}
+
+\paragraph{Market clearing.} Let $D_t$ be the distribution of households over the assets $a_{it-1}$ they carry into period $t$ and their productivity $e_{it}$. The asset market clears when the assets that households choose add up to the debt that the government issues,
+\begin{equation}
+\int a_{it}\, di = B_t . \label{eq:hank-asset-market}
+\end{equation}
+The goods market, $C_t + G = Y_t$ with $C_t = \int c_{it}\, di$, then clears by Walras' law.
+
+\paragraph{Shocks.} There are two aggregate shocks, and both are shocks to demand. They are the transfer shock
+\begin{equation}
+u_t = \rho_T\, u_{t-1} + \sigma_T\, \varepsilon_{T,t}, \qquad \varepsilon_{T,t} \sim \mathcal{N}(0,1) ,
+\end{equation}
+which scales the lump-sum transfer, and the preference shock $\xi_t$ of equation \eqref{eq:hank-shock-xi}, which scales the utility of the current period. The two innovations $\varepsilon_{T,t}$ and $\varepsilon_{\xi,t}$ are independent of each other.
+
+\paragraph{Calibration.} A period is a quarter. The values are the defaults of the code.
+\begin{center}
+\begin{tabular}{llc}
+parameter & description & value \\
+\hline
+$\beta$ & discount factor & $0.99$ \\
+$\nu$ & Frisch elasticity & $1$ \\
+$\chi$ & scale of the disutility of labor & set so that $Y = 1$ \\
+$\tau$ & labor income tax rate & $0.274$ \\
+$G$ & government consumption & $0.104$ \\
+$\bar B$ & steady-state debt & $4$ \\
+$\phi_B$ & response of transfers to debt & $8$ \\
+$\kappa$ & slope of the wage Phillips curve & $0.01$ \\
+$\phi_\pi$ & Taylor rule response to wage inflation & $1.5$ \\
+$\rho_T$, $\sigma_T$ & transfer shock & $0.94$, $0.034$ \\
+$\rho_\xi$, $\sigma_\xi$ & preference shock & $0.66$, $0.051$ \\
+$n_e$ & number of productivity states & $7$ \\
+ & persistence of log productivity & $0.966$ \\
+ & cross-sectional s.d.\ of log productivity & $0.5$ \\
+\end{tabular}
+\end{center}
+Steady-state output is one per quarter, so $\bar B = 4$ is a debt equal to one year of output. The steady-state real rate $\bar r$ and the steady-state transfer $\bar T$ are not parameters. They are solved for, as shown in the steady-state section below.
+
+\paragraph{State and policy.} The aggregate state is
+\begin{equation*}
+s_t = (u_t,\ \xi_t,\ r_{t-1},\ D_t) .
+\end{equation*}
+The first two entries are the shocks. The third is the real rate that was set in the previous period. The fourth is the whole distribution of households, which is a function and not a number. The policy is the consumption of every household together with three aggregate variables,
+\begin{equation*}
+\left( c(a, e; s_t),\ Y(s_t),\ \pi(s_t),\ r(s_t) \right) .
+\end{equation*}
+The equations that determine it are the Euler equation \eqref{eq:hank-euler} of every household, the asset market clearing condition \eqref{eq:hank-asset-market}, the Phillips curve \eqref{eq:hank-nkpc} and the Fisher equation \eqref{eq:hank-fisher}.
+
+\subsection{Derivations}
+
+\subsubsection{The household problem}
+
+\paragraph{The Lagrangian.} The household chooses $\{c_{it}, a_{it}\}_{t \ge 0}$ to maximize its objective subject to the budget constraint and the borrowing constraint \eqref{eq:hank-budget}. Let $\beta^t \lambda_{it}$ be the multiplier on the budget constraint and $\beta^t \mu_{it} \ge 0$ the multiplier on the borrowing constraint. The Lagrangian is
+\begin{multline*}
+\mathcal{L} = \mathbb{E}_0 \sum_{t=0}^{\infty} \beta^t \bigg\{ e^{\xi_t} \left[ \log c_{it} - \chi \frac{N_t^{1+1/\nu}}{1+1/\nu} \right] \\
++ \lambda_{it} \left[ (1 + r_{t-1})\, a_{it-1} + (1-\tau)\, e_{it}\, Y_t + T_t - c_{it} - a_{it} \right] + \mu_{it}\, a_{it} \bigg\} .
+\end{multline*}
+The disutility of hours is in the objective, but the household does not choose $N_t$, so there is no first-order condition for hours.
+
+\paragraph{Consumption.} The derivative with respect to $c_{it}$ is
+\begin{equation*}
+\frac{e^{\xi_t}}{c_{it}} - \lambda_{it} = 0 .
+\end{equation*}
+
+\paragraph{Assets.} The assets $a_{it}$ appear in the budget constraint of date $t$ as a purchase, in the borrowing constraint of date $t$, and in the budget constraint of date $t+1$ with the return $1 + r_t$. The derivative is
+\begin{equation*}
+-\lambda_{it} + \mu_{it} + \beta\, \mathbb{E}_t \left[ \lambda_{it+1}\, (1 + r_t) \right] = 0 .
+\end{equation*}
+The rate $r_t$ is known at date $t$, so it comes out of the expectation. Substitute $\lambda_{it} = e^{\xi_t}/c_{it}$ and divide by $e^{\xi_t}$,
+\begin{equation*}
+\frac{1}{c_{it}} = \beta\, (1 + r_t)\, \mathbb{E}_t \left[ \frac{e^{\xi_{t+1} - \xi_t}}{c_{it+1}} \right] + \frac{\mu_{it}}{e^{\xi_t}} .
+\end{equation*}
+The expectation is over the household's own productivity $e_{it+1}$ and over the two aggregate innovations.
+
+\paragraph{The two cases.} The multiplier satisfies $\mu_{it} \ge 0$ and $\mu_{it}\, a_{it} = 0$. There are two cases.
+\begin{itemize}
+  \item \emph{Unconstrained}, $a_{it} > 0$. Then $\mu_{it} = 0$ and the Euler equation holds with equality. The household is indifferent between consuming one more unit today and saving it.
+  \item \emph{Constrained}, $a_{it} = 0$. Then $\mu_{it} \ge 0$ and the Euler equation is an inequality. The marginal utility of consumption today is higher than the discounted marginal utility of tomorrow. The household would like to borrow and cannot. It saves nothing and consumes all the resources on the right-hand side of its budget constraint.
+\end{itemize}
+Together these are the Euler equation \eqref{eq:hank-euler}.
+
+\paragraph{The preference shock is a shock to the discount factor.} Only the ratio $e^{\xi_{t+1}}/e^{\xi_t}$ appears in the Euler equation. It multiplies $\beta$, so the discount factor between date $t$ and date $t+1$ is $\beta e^{\xi_{t+1} - \xi_t}$. From the law of motion of the shock,
+\begin{equation*}
+\mathbb{E}_t \left[ \xi_{t+1} - \xi_t \right] = -(1 - \rho_\xi)\, \xi_t .
+\end{equation*}
+When $\xi_t$ is positive the household expects the weight on utility to fall, so it values the present more than the future and wants to consume now. When $\xi_t$ is negative it values the future more and wants to save. A negative preference shock is therefore a fall in the demand for goods and a rise in the demand for bonds.
+
+\paragraph{Why labor income is $e_{it} Y_t$.} Household $i$ works $N_t$ hours, and one of its hours is worth $e_{it}$ efficiency units of labor. The real wage per efficiency unit is one, as shown in the production section below. Its income before tax is therefore $e_{it} N_t$, and $N_t = Y_t$. A household with twice the productivity earns twice the income for the same hours.
+
+\paragraph{Why the interest rate has the index $t-1$.} Bonds are real. A bond bought at date $t-1$ pays $1 + r_{t-1}$ units of the final good at date $t$, and this rate is known at date $t-1$. It plays the role of $R_{t-1}$ in the representative-agent models below, with the difference that the payment is fixed in goods and not in dollars.
+
+\paragraph{The borrowing constraint.} The household cannot hold negative assets, $a_{it} \ge 0$. It also cannot buy insurance against its own productivity draws. The only way to prepare for a low draw is to hold bonds. These two restrictions are what make households different from each other. Two households that start with the same wealth and receive different sequences of productivity end up with different wealth.
+
+\paragraph{What the constraint does to behavior.} Two facts follow from this problem. We state them without proof.
+\begin{itemize}
+  \item \emph{The marginal propensity to consume differs across households.} A constrained household spends an extra dollar entirely. A rich household spends a small part of it and saves the rest. In the steady state of this calibration the average household spends $23$ cents of an extra dollar within the quarter. A representative household with the same preferences would spend about one cent.
+  \item \emph{Households save for precautionary reasons.} A household close to the constraint knows that a low productivity draw would force it to cut consumption sharply. It holds extra bonds to avoid this, even at a real rate below $1/\beta - 1$.
+\end{itemize}
+
+\paragraph{States and choices.} We can now collect what the household carries, what it chooses, and what it takes as given. The individual states of household $i$ at date $t$ are the assets $a_{it-1}$ and the productivity $e_{it}$. Its choices are $c_{it}$ and $a_{it}$. It takes as given $Y_t$, $T_t$, $r_{t-1}$ and $r_t$, which are functions of the aggregate state $s_t$. It is convenient to collect all resources of the period in one number, the cash on hand,
+\begin{equation*}
+m_{it} = (1 + r_{t-1})\, a_{it-1} + (1-\tau)\, e_{it}\, Y_t + T_t ,
+\end{equation*}
+so that the budget constraint is $c_{it} + a_{it} = m_{it}$ and the borrowing constraint is $c_{it} \le m_{it}$.
+
+\subsubsection{Production}
+
+The final good producer hires labor at the nominal wage $W_t$ per efficiency unit and sells its output at the price $p_t$. Its technology is $Y_t = N_t$, where $N_t$ is labor in efficiency units. Its profits are
+\begin{equation*}
+p_t Y_t - W_t N_t = (p_t - W_t)\, N_t .
+\end{equation*}
+The firm is competitive and its price is flexible. If $p_t > W_t$ it would want to hire without limit, and if $p_t < W_t$ it would hire nothing. An equilibrium with positive and finite output requires
+\begin{equation*}
+p_t = W_t .
+\end{equation*}
+Three results follow. The real wage $W_t/p_t$ is one. Profits are zero, so there is no profit term in the household budget. Prices and wages grow at the same rate, so price inflation and wage inflation are the same number $\pi_t = W_t/W_{t-1} - 1 = p_t/p_{t-1} - 1$.
+
+\paragraph{Labor in efficiency units.} Every household works the same hours, which we also call $N_t$. Household $i$ supplies $e_{it} N_t$ efficiency units. The mean of productivity across households is one at every date, so total labor in efficiency units is
+\begin{equation*}
+\int e_{it}\, N_t\, di = N_t \int e_{it}\, di = N_t .
+\end{equation*}
+This is why the same symbol can be used for hours per household and for aggregate labor.
+
+\paragraph{Output is determined by demand.} In the representative-agent models below the household chose its hours, and the labor supply condition $\phi\, l_t^{\eta} = \lambda_t w_t$ held at every date. Here it does not hold. The wage is sticky, and at that wage households work as many hours as the firm asks for. The firm produces what is demanded, $Y_t = C_t + G$. Hours follow from $N_t = Y_t$. Whether households would like to work more or less at the current wage shows up in wage inflation, through the Phillips curve.
+
+\subsubsection{The union and the wage Phillips curve}
+
+The repository's note takes the Phillips curve \eqref{eq:hank-nkpc} from Bianchi and Kaplan (their equation 1) and does not derive it. We have not checked their derivation. What follows is the standard derivation of a wage Phillips curve with a union and a quadratic cost of changing the wage, which gives the same equation. It has the same steps as the Rotemberg pricing problem below, with the wage in the place of the price.
+
+\paragraph{Setup.} There is a continuum of unions $k \in [0,1]$. Every household works for every union. Union $k$ sells a differentiated type of labor $N_{kt}$ at the nominal wage $W_{kt}$ per efficiency unit. A competitive labor packer combines the types into the labor that the firm uses,
+\begin{equation*}
+N_t = \left( \int_0^1 N_{kt}^{\frac{\epsilon-1}{\epsilon}} dk \right)^{\frac{\epsilon}{\epsilon-1}} .
+\end{equation*}
+This is the aggregator of the final good producer in the Rotemberg model, so the demand for labor of type $k$ and the wage index are
+\begin{equation*}
+N_{kt} = \left( \frac{W_{kt}}{W_t} \right)^{-\epsilon} N_t, \qquad
+W_t = \left( \int_0^1 W_{kt}^{1-\epsilon} dk \right)^{\frac{1}{1-\epsilon}} .
+\end{equation*}
+The union asks all of its members to work the same hours $N_{kt}$. It chooses the wage $W_{kt}$ and supplies the hours that are demanded at that wage.
+
+\paragraph{What a higher wage does.} A higher $W_{kt}$ has three effects on the members.
+\begin{itemize}
+  \item \emph{Income.} The real after-tax income that household $i$ earns from union $k$ is $(1-\tau)\, e_{it}\, W_{kt} N_{kt}/p_t$. With the demand function, $W_{kt} N_{kt} = W_{kt}^{1-\epsilon}\, W_t^{\epsilon} N_t$, so
+  \begin{equation*}
+  \frac{\partial}{\partial W_{kt}} \left[ (1-\tau)\, e_{it}\, \frac{W_{kt} N_{kt}}{p_t} \right] = (1-\tau)\, e_{it}\, (1-\epsilon)\, \frac{N_{kt}}{p_t} .
+  \end{equation*}
+  Income falls, because $\epsilon > 1$ and the fall in hours is larger than the rise in the wage. One unit of income is worth $e^{\xi_t}/c_{it}$ units of utility to household $i$.
+  \item \emph{Hours.} Hours fall, $\partial N_{kt}/\partial W_{kt} = -\epsilon\, N_{kt}/W_{kt}$. Each hour less raises the utility of every member by $e^{\xi_t} \vartheta'(N_t)$, where $\vartheta(N) = \chi N^{1+1/\nu}/(1+1/\nu)$ is the disutility of labor and $\vartheta'(N) = \chi N^{1/\nu}$.
+  \item \emph{Adjustment cost.} Changing the wage costs $\frac{\psi}{2} \left( W_{kt}/W_{kt-1} - 1 \right)^2$ in units of utility. This is an assumption, like the price adjustment cost of the Rotemberg model. The cost is in utility and not in goods, which is why no adjustment cost appears in the resource constraint $C_t + G = Y_t$.
+\end{itemize}
+
+\paragraph{The union problem.} The union maximizes the utility of its members, added up over households, minus the adjustment cost,
+\begin{equation*}
+\max_{\{W_{kt}\}} \ \mathbb{E}_0 \sum_{t=0}^{\infty} \beta^t e^{\xi_t} \left\{ \int \left[ \log c_{it} - \vartheta(N_{it}) \right] di - \frac{\psi}{2} \left( \frac{W_{kt}}{W_{kt-1}} - 1 \right)^2 \right\} ,
+\end{equation*}
+where $N_{it} = \int_0^1 N_{kt}\, dk$ is the total hours of a household. The wage $W_{kt}$ appears in the income and the hours of date $t$, in the adjustment cost of date $t$ as the new wage, and in the adjustment cost of date $t+1$ as the previous wage. The first-order condition is
+\begin{multline*}
+e^{\xi_t} \left\{ (1-\epsilon)(1-\tau)\, \frac{N_{kt}}{p_t} \int \frac{e_{it}}{c_{it}}\, di + \epsilon\, \frac{N_{kt}}{W_{kt}}\, \vartheta'(N_t) - \psi \left( \frac{W_{kt}}{W_{kt-1}} - 1 \right) \frac{1}{W_{kt-1}} \right\} \\
++ \beta\, \mathbb{E}_t \left[ e^{\xi_{t+1}}\, \psi \left( \frac{W_{kt+1}}{W_{kt}} - 1 \right) \frac{W_{kt+1}}{W_{kt}^2} \right] = 0 .
+\end{multline*}
+
+\paragraph{Symmetric equilibrium.} All unions face the same problem and set the same wage, so $W_{kt} = W_t$, $N_{kt} = N_t$ and $W_{kt}/W_{kt-1} = 1 + \pi_t$. Multiply the first-order condition by $W_t/e^{\xi_t}$ and use $W_t/p_t = 1$,
+\begin{equation}
+\psi\, \pi_t (1 + \pi_t) = \epsilon\, N_t \left[ \vartheta'(N_t) - \frac{\epsilon-1}{\epsilon}\, (1-\tau) \int \frac{e_{it}}{c_{it}}\, di \right] + \beta\, \mathbb{E}_t \left[ e^{\xi_{t+1} - \xi_t}\, \psi\, \pi_{t+1} (1 + \pi_{t+1}) \right] . \label{eq:hank-nkpc-exact}
+\end{equation}
+This is the exact wage Phillips curve of this union. The preference shock multiplies the utility of consumption and the disutility of labor alike, so it cancels inside the bracket and remains only in the discount factor.
+
+\paragraph{From the exact curve to the one in the model.} Four simplifications lead from \eqref{eq:hank-nkpc-exact} to \eqref{eq:hank-nkpc}.
+\begin{enumerate}
+  \item The union values income at the marginal utility of aggregate consumption. The integral $\int e_{it}/c_{it}\, di$ is replaced by $1/C_t$. This is an assumption about the union and not an approximation. Without it the Phillips curve would depend on the whole distribution of consumption.
+  \item The curve is linearized around zero inflation and steady-state hours. The terms $\pi_t (1 + \pi_t)$ and $\pi_{t+1} (1 + \pi_{t+1})$ become $\pi_t$ and $\pi_{t+1}$, and the factor $N_t$ in front of the bracket becomes its steady-state value of one. The bracket itself is kept nonlinear.
+  \item The discount factor on expected inflation is $\beta$ and not $\beta e^{\xi_{t+1} - \xi_t}$. The difference is a product of two small terms.
+  \item The markup $\epsilon/(\epsilon-1)$ is absorbed into the constants. Write the bracket as
+  \begin{equation*}
+  \frac{\epsilon-1}{\epsilon} \left[ \frac{\epsilon}{\epsilon-1}\, \chi N_t^{1/\nu} - \frac{1-\tau}{C_t} \right]
+  \end{equation*}
+  and rename $\frac{\epsilon}{\epsilon-1}\, \chi$ as $\chi$. This costs nothing, because $\chi$ is not set in advance. It is chosen so that steady-state output is one.
+\end{enumerate}
+With $\kappa = (\epsilon-1)/\psi$ the result is \eqref{eq:hank-nkpc}. The slope $\kappa$ is small when the adjustment cost $\psi$ is large.
+
+\paragraph{How to read it.} The term in the bracket of \eqref{eq:hank-nkpc},
+\begin{equation*}
+\chi N_t^{1/\nu} - \frac{1-\tau}{C_t} ,
+\end{equation*}
+compares the cost and the benefit of one more hour of work. The first term is the disutility of the hour. The second is the utility of what the hour buys: the real wage is one, the household keeps the share $1-\tau$, and a unit of consumption is worth $1/C_t$. If households chose their hours freely, the two would be equal. This is the labor supply condition of the representative-agent models below. When the bracket is positive, households work more than they would choose to at the current wage. The union raises the wage, and wage inflation is positive. When it is negative, the union lowers the wage. Solving \eqref{eq:hank-nkpc} forward, wage inflation today is the discounted sum of this gap at all future dates,
+\begin{equation*}
+\pi_t = \kappa\, \mathbb{E}_t \sum_{j=0}^{\infty} \beta^j \left( \chi N_{t+j}^{1/\nu} - \frac{1-\tau}{C_{t+j}} \right) .
+\end{equation*}
+In a boom $N_t$ and $C_t$ are both high. The first term rises and the second falls, so the gap is positive and wages rise.
+
+\subsubsection{The government}
+
+\paragraph{The budget constraint.} Equation \eqref{eq:hank-gov} says that the debt issued at date $t$ pays for four things: the debt that comes due with its interest $(1 + r_{t-1})\, B_{t-1}$, government consumption $G$, and the transfers $T_t$, minus the tax revenue. The tax base is aggregate labor income, $\int e_{it}\, Y_t\, di = Y_t$, so the revenue is $\tau Y_t$.
+
+\paragraph{The transfer rule.} The transfer \eqref{eq:hank-transfer} has two parts. The first, $\bar T e^{u_t}$, is the steady-state transfer scaled by the transfer shock. A positive $u_t$ is a payment to every household that is not financed by a tax in the same period. It is financed by debt. The second part, $-\phi_B\, \bar r\, (B_{t-1} - \bar B)$, lowers the transfer when the debt is above its steady-state level. This is what brings the debt back.
+
+\paragraph{Why $\phi_B$ must exceed one.} Hold the real rate and output at their steady-state values and set $u_t = 0$. Subtract the steady-state version of \eqref{eq:hank-gov} from \eqref{eq:hank-gov} and substitute the transfer rule,
+\begin{equation*}
+B_t - \bar B = (1 + \bar r)(B_{t-1} - \bar B) - \phi_B\, \bar r\, (B_{t-1} - \bar B) = \left[ 1 - (\phi_B - 1)\, \bar r \right] (B_{t-1} - \bar B) .
+\end{equation*}
+Without the rule, $\phi_B = 0$, the debt grows at the rate $\bar r$ away from its steady state, because the interest on the extra debt is paid with more debt. With $\phi_B = 1$ the fall in transfers pays exactly the interest on the extra debt, and the extra debt stays forever. With $\phi_B > 1$ the debt returns to $\bar B$. At $\phi_B = 8$ and $\bar r = 0.0052$ the gap shrinks by $3.6\%$ per quarter.
+
+\paragraph{Debt matters here.} In the Rotemberg model bonds were not a state variable. The government adjusted lump-sum transfers to service its debt, and the timing of transfers did not affect the representative household, which looks only at the present value of its taxes. Here this fails. A transfer today that is paid for by lower transfers in the future leaves the present value unchanged, and a constrained household still spends it today, because it would have liked to borrow against its future income and could not. The path of the debt therefore changes consumption, and the debt is part of the state. It does not appear separately in $s_t$ because it can be computed from the distribution, $B_{t-1} = \int a_{it-1}\, di$.
+
+\subsubsection{Monetary policy and the Fisher equation}
+
+\paragraph{The Taylor rule.} As in the representative-agent models below, the rule \eqref{eq:hank-taylor} is not derived from an optimization problem. It responds to wage inflation only. The intercept $\bar r$ is the steady-state real rate, so with zero inflation the nominal rate equals $\bar r$.
+
+\paragraph{Why a Fisher equation is needed.} The central bank sets a nominal rate $i_t$, and the only asset in the model is a real bond that pays $r_t$. Something has to link the two. Consider a nominal claim that costs one dollar at date $t$ and pays $1 + i_t$ dollars at date $t+1$. In goods, it costs $1/p_t$ and pays $(1 + i_t)/p_{t+1}$, so its real return is
+\begin{equation*}
+\frac{(1 + i_t)/p_{t+1}}{1/p_t} = \frac{1 + i_t}{1 + \pi_{t+1}} .
+\end{equation*}
+This return is not known at date $t$, because $\pi_{t+1}$ is not. The Fisher equation \eqref{eq:hank-fisher} says that the real bond pays the expected real return of the nominal claim.
+
+\paragraph{It is an assumption.} An investor with stochastic discount factor $\Lambda_{t+1}$ who can hold both assets requires $\mathbb{E}_t [\Lambda_{t+1}]\, (1 + r_t) = 1$ and $\mathbb{E}_t [\Lambda_{t+1}\, (1 + i_t)/(1 + \pi_{t+1})] = 1$, which gives
+\begin{equation*}
+1 + r_t = (1 + i_t)\, \frac{\mathbb{E}_t \left[ \Lambda_{t+1}/(1 + \pi_{t+1}) \right]}{\mathbb{E}_t \left[ \Lambda_{t+1} \right]} .
+\end{equation*}
+This equals \eqref{eq:hank-fisher} when $\Lambda_{t+1}$ and $\pi_{t+1}$ are uncorrelated. Equation \eqref{eq:hank-fisher} therefore leaves out the inflation risk premium. In this model there is also no single $\Lambda_{t+1}$, because every household has its own. The repository's note states \eqref{eq:hank-fisher} as an assumption for this reason. Under perfect foresight there is no expectation, and it is the usual Fisher equation $1 + r_t = (1 + i_t)/(1 + \pi_{t+1})$.
+
+\paragraph{The zero lower bound.} With the bound, the nominal rate cannot fall below zero. Suppose demand falls and inflation falls with it. Away from the bound the rule lowers $i_t$ by $\phi_\pi > 1$ times the fall in inflation, so the real rate falls and households are encouraged to spend. At the bound $i_t$ stays at zero. If expected inflation falls, the Fisher equation gives a higher real rate, which lowers demand further. This is why the same shock has a larger effect on output at the bound.
+
+\subsubsection{Market clearing and Walras' law}
+
+\paragraph{Aggregate the household budgets.} Integrate the budget constraint \eqref{eq:hank-budget} over households. Write $A_t = \int a_{it}\, di$ for aggregate household assets and use $\int e_{it}\, di = 1$,
+\begin{equation*}
+C_t + A_t = (1 + r_{t-1})\, A_{t-1} + (1-\tau)\, Y_t + T_t .
+\end{equation*}
+\paragraph{Subtract the government budget.} Suppose the asset market clears at both dates, $A_t = B_t$ and $A_{t-1} = B_{t-1}$. Replace $A$ by $B$ and substitute $B_t$ from \eqref{eq:hank-gov},
+\begin{equation*}
+C_t + (1 + r_{t-1})\, B_{t-1} + G + T_t - \tau Y_t = (1 + r_{t-1})\, B_{t-1} + (1-\tau)\, Y_t + T_t .
+\end{equation*}
+The debt terms and the transfers cancel, and the tax terms combine,
+\begin{equation*}
+C_t + G = Y_t .
+\end{equation*}
+So if every household is on its budget constraint, the government is on its budget constraint, and the asset market clears, then the goods market clears too. This is Walras' law. It is the reason the list of equilibrium conditions contains asset market clearing and not goods market clearing. Only one of the two is needed.
+
+\paragraph{No adjustment cost and no capital.} The resource constraint has no adjustment cost term, because the cost of changing wages is in utility. It has no investment, because there is no capital. All output is consumed by the households or by the government.
+
+\subsubsection{The distribution and its law of motion}
+
+\paragraph{The object.} $D_t$ is the joint distribution of the assets $a_{it-1}$ that households carry into date $t$ and their productivity $e_{it}$. For a set of asset levels $\mathcal{A}$ and a productivity value $e$, $D_t(\mathcal{A}, e)$ is the share of households with assets in $\mathcal{A}$ and productivity $e$. The total mass is one.
+
+\paragraph{The law of motion.} Let $a'(a, e; s_t) = m - c(a, e; s_t)$ be the savings of a household with assets $a$ and productivity $e$. A household is in $(\mathcal{A}, e')$ tomorrow if it saves an amount in $\mathcal{A}$ today and then draws $e'$. Adding up over today's households,
+\begin{equation}
+D_{t+1}(\mathcal{A}, e') = \sum_{e} P(e, e') \int \mathbf{1} \left\{ a'(a, e; s_t) \in \mathcal{A} \right\} D_t(da, e) . \label{eq:hank-distribution}
+\end{equation}
+Two things are worth noting. First, $D_{t+1}$ is known at date $t$. It depends on today's distribution and today's savings policy, and not on tomorrow's aggregate shocks. The productivity draws are random for each household, and with a continuum of households the shares are not random. Second, the distribution of productivity alone does not change over time. It is the stationary distribution of $P$, so that mean productivity is one at every date.
+
+\paragraph{Why the distribution is a state.} In the representative-agent models below the state was a short list of numbers. Here the prices depend on how much all households together want to save, and households with different wealth save different shares of their income. Two economies with the same total debt and different distributions of it have different aggregate consumption, and hence different output, inflation and real rate. To know tomorrow's prices one has to know tomorrow's distribution, and to know that one needs today's distribution and the policy. The aggregate state therefore contains $D_t$.
+
+\paragraph{Why the lagged real rate is a state.} The rate $r_{t-1}$ was set at date $t-1$ and determines the interest that households receive and the government pays at date $t$. It enters the cash on hand of every household and the government budget. It is the counterpart of the predetermined rate $R_{t-1}$ of the representative-agent models below. There it dropped out together with the bonds. Here the bonds matter, so it stays.
+
+\subsubsection{Recursive equilibrium}
+
+A recursive equilibrium is a consumption policy $c(a, e; s)$ and three aggregate functions $Y(s)$, $\pi(s)$ and $r(s)$ such that, at every aggregate state $s = (u, \xi, r_{-1}, D)$, the following hold.
+\begin{enumerate}
+  \item \emph{Households optimize.} Given the aggregate functions, $c(a, e; s)$ satisfies the Euler equation \eqref{eq:hank-euler} and the constraints \eqref{eq:hank-budget} for every $(a, e)$, with transfers from \eqref{eq:hank-transfer}.
+  \item \emph{The asset market clears.} Household savings add up to the debt issued, \eqref{eq:hank-asset-market}, with $B$ from \eqref{eq:hank-gov}.
+  \item \emph{Wages are set by the union.} The Phillips curve \eqref{eq:hank-nkpc} holds with $N = Y(s)$ and $C = Y(s) - G$.
+  \item \emph{The Fisher equation holds.} $r(s)$ satisfies \eqref{eq:hank-fisher} with the nominal rate from the Taylor rule \eqref{eq:hank-taylor}.
+  \item \emph{The state evolves consistently.} Tomorrow's state is $s' = (u', \xi', r(s), D')$, with $D'$ from \eqref{eq:hank-distribution} and the shocks from their laws of motion.
+\end{enumerate}
+Counting unknowns and equations: there is one consumption value and one Euler equation for every $(a, e)$, and three aggregate unknowns $Y$, $\pi$, $r$ with the three aggregate equations in items 2 to 4.
+
+\paragraph{How the pieces fit.} It helps to follow one loop. Take a guess for output $Y$ and the real rate $r$. Output gives every household its income, and the real rate gives the return to saving, so the households' problem gives their consumption and savings. Total savings must equal the debt that the government issues. This is the condition that pins down $Y$: if households want to save more than the debt that exists, they cut consumption, and output falls until their income is low enough that desired savings equal the debt. Output then gives hours and consumption, and the Phillips curve gives wage inflation. Wage inflation gives the nominal rate through the Taylor rule, and with expected inflation the Fisher equation gives the real rate, which closes the loop.
+
+\subsubsection{Steady state}
+
+Set $u = \xi = 0$ and let the aggregate variables and the distribution be constant. Individual households still move around inside the distribution, because their productivity keeps changing.
+
+\paragraph{Inflation and the rates.} With zero inflation target, $\pi = 0$. The Taylor rule gives $i = \bar r$ and the Fisher equation gives $r = i = \bar r$. We normalize $Y = N = 1$, so $C = 1 - G$ from the resource constraint.
+
+\paragraph{The disutility scale.} With $\pi = 0$ the Phillips curve \eqref{eq:hank-nkpc} requires the bracket to be zero,
+\begin{equation*}
+\chi\, N^{1/\nu} = \frac{1-\tau}{C}
+\quad \Longrightarrow \quad
+\chi = \frac{1-\tau}{1-G} = \frac{0.726}{0.896} = 0.810 .
+\end{equation*}
+This is the counterpart of letting $\phi$ adjust so that $l = 1$ in the representative-agent models below.
+
+\paragraph{The transfer.} With constant debt $\bar B$, the government budget \eqref{eq:hank-gov} gives
+\begin{equation*}
+\bar B = (1 + \bar r)\, \bar B + G + \bar T - \tau
+\quad \Longrightarrow \quad
+\bar T = \tau - G - \bar r\, \bar B .
+\end{equation*}
+Tax revenue pays for government consumption, the interest on the debt, and the transfers.
+
+\paragraph{The real rate.} In the representative-agent models below the Euler equation of the representative household gave the steady-state real rate directly, $1 + r = 1/\beta$. Here it does not. In a steady state the Euler equation of an unconstrained household is
+\begin{equation*}
+\frac{1}{c_{it}} = \beta\, (1 + \bar r)\, \mathbb{E}_t \left[ \frac{1}{c_{it+1}} \right] ,
+\end{equation*}
+and individual consumption is not constant, so this does not pin down $\bar r$. The real rate is determined by the asset market. For a given rate $r$, solve the household problem with $Y = 1$ and $T = \tau - G - r \bar B$, compute the stationary distribution, and add up the savings. Call the result $\mathcal{A}(r)$. It is increasing in $r$. The steady-state rate solves
+\begin{equation*}
+\mathcal{A}(\bar r) = \bar B .
+\end{equation*}
+\paragraph{Why $\bar r < 1/\beta - 1$.} If $\beta (1 + r) \ge 1$, households facing income risk would accumulate assets without bound, and $\mathcal{A}(r)$ would be infinite. This is a standard result for this class of models (Aiyagari, 1994). Asset demand can equal a finite debt only at a rate below $1/\beta - 1$. The gap is the price households pay for the insurance that bonds provide. At this calibration $1/\beta - 1 = 1.01\%$ per quarter and $\bar r = 0.52\%$ per quarter.
+
+\paragraph{Numbers.} From the repository's note, at the baseline calibration:
+\begin{center}
+\begin{tabular}{ll}
+real rate $\bar r$ & $0.0052$ per quarter, $2.07\%$ per year \\
+transfer $\bar T$ & $0.149$ \\
+disutility scale $\chi$ & $0.810$ \\
+households at the constraint & $18.3\%$ \\
+mean marginal propensity to consume & $0.226$ \\
+assets & mean $4.00$, median $1.34$ \\
+share of assets held by the top $10\%$ & $48\%$ \\
+\end{tabular}
+\end{center}
+The mean of assets is $\bar B = 4$ by market clearing. The median is a third of the mean, so wealth is concentrated.
+
+\subsubsection{What the two shocks do}
+
+\paragraph{Transfer shock.} A positive $u_t$ gives every household the same extra payment, financed by debt. In the Rotemberg and Calvo models such a payment would change nothing. Here the constrained households spend it at once and the households near the constraint spend a large part of it. Consumption rises, and because output is determined by demand, output and hours rise. The gap in the Phillips curve turns positive and wages rise. The central bank raises the nominal rate by $\phi_\pi > 1$ times the rise in inflation, so the real rate rises, which makes the unconstrained households save more. They are the ones who buy the new debt. Afterwards the transfer rule lowers transfers until the debt is back at $\bar B$.
+
+\paragraph{Preference shock.} A negative $\xi_t$ raises the discount factor $\beta e^{\xi_{t+1} - \xi_t}$ between today and tomorrow. Every unconstrained household wants to save more at the given real rate. The supply of bonds does not rise with it, so output and income fall until desired savings equal the debt again. Inflation falls with output, and the central bank cuts the nominal rate. This is the shock that can take the nominal rate to zero. In the repository's results the bound binds after large negative preference shocks, and transfer shocks barely move the nominal rate towards zero.
 
 \newpage
 \section{NK (Rotemberg)}
